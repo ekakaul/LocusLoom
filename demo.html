@@ -1,0 +1,942 @@
+  <!doctype html>
+  <html lang="en">
+    <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>LocusLoom — Bioinformatics Sequence &amp; Motif Console</title>
+  
+      <!-- Instant Theme Loader (Light / Dark) -->
+      <script>
+        (function () {
+          var saved = localStorage.getItem("locusloom_theme");
+          var theme =
+            saved ||
+            (window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light");
+          document.documentElement.setAttribute("data-theme", theme);
+        })();
+      </script>
+  
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <link
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap"
+        rel="stylesheet"
+      />
+  
+      <style>
+        /* ==========================================================================
+         HYBRID TOKENS: GREEN ATLAS (LIGHT/DARK ACADEMIC) + AEGIS (CONSOLE SHARP)
+         ========================================================================== */
+        :root,
+        [data-theme="dark"] {
+          --bg-base: #0d1210;
+          --bg-surface: #141c18;
+          --bg-elevated: #1b2621;
+          --bg-inset: #090d0b;
+  
+          --border-hairline: #27362f;
+          --border-active: #456053;
+  
+          --accent-green: #3fb97a;
+          --accent-green-muted: rgba(63, 185, 122, 0.14);
+          --accent-amber: #e09f3e;
+          --accent-amber-muted: rgba(224, 159, 62, 0.14);
+          --accent-crimson: #d64545;
+  
+          --text-primary: #e6ebe8;
+          --text-secondary: #98a89f;
+          --text-muted: #617369;
+        }
+  
+        [data-theme="light"] {
+          --bg-base: #f4f7f5;
+          --bg-surface: #ffffff;
+          --bg-elevated: #ebf1ed;
+          --bg-inset: #e4ebe6;
+  
+          --border-hairline: #cfd9d2;
+          --border-active: #8aa395;
+  
+          --accent-green: #1e6b3a;
+          --accent-green-muted: rgba(30, 107, 58, 0.1);
+          --accent-amber: #b4690e;
+          --accent-amber-muted: rgba(180, 105, 14, 0.1);
+          --accent-crimson: #b83232;
+  
+          --text-primary: #14221a;
+          --text-secondary: #3f5548;
+          --text-muted: #677d70;
+        }
+  
+        :root {
+          --font-serif: "Playfair Display", Georgia, serif;
+          --font-body:
+            "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
+            sans-serif;
+          --font-mono:
+            "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
+            monospace;
+          --radius: 4px;
+        }
+  
+        *,
+        *::before,
+        *::after {
+          box-sizing: border-box;
+          margin: 0;
+          padding: 0;
+        }
+        html {
+          scroll-behavior: smooth;
+          background: var(--bg-base);
+          color: var(--text-primary);
+          font-family: var(--font-body);
+        }
+        body {
+          background: var(--bg-base);
+          min-height: 100vh;
+          line-height: 1.55;
+          transition:
+            background 0.18s ease,
+            color 0.18s ease;
+        }
+        a {
+          color: var(--accent-green);
+          text-decoration: none;
+        }
+        a:hover {
+          text-decoration: underline;
+        }
+  
+        .container {
+          width: 100%;
+          max-width: 1280px;
+          margin: 0 auto;
+          padding: 0 1.25rem;
+        }
+  
+        /* ==========================================================================
+         1. RETRACTABLE HEADER (GREEN ATLAS PATTERN)
+         ========================================================================== */
+        .top-header {
+          position: sticky;
+          top: 0;
+          z-index: 50;
+          background: var(--bg-surface);
+          border-bottom: 1px solid var(--border-hairline);
+        }
+  
+        .nav-container {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          height: 58px;
+          padding: 0 1.25rem;
+          max-width: 1280px;
+          margin: 0 auto;
+        }
+  
+        .icon-btn {
+          width: 36px;
+          height: 36px;
+          border: 1px solid var(--border-hairline);
+          border-radius: var(--radius);
+          background: var(--bg-elevated);
+          color: var(--text-primary);
+          cursor: pointer;
+          display: grid;
+          place-items: center;
+        }
+        .icon-btn:hover {
+          border-color: var(--accent-green);
+          color: var(--accent-green);
+        }
+  
+        .nav-brand {
+          font-family: var(--font-mono);
+          font-size: 0.9rem;
+          font-weight: 700;
+          letter-spacing: 0.12em;
+          color: var(--text-primary);
+          text-decoration: none !important;
+          display: flex;
+          align-items: center;
+          gap: 0.6rem;
+        }
+        .nav-brand-ver {
+          font-size: 0.7rem;
+          font-weight: 500;
+          letter-spacing: 0.04em;
+          color: var(--accent-green);
+          background: var(--accent-green-muted);
+          border: 1px solid var(--accent-green);
+          padding: 0.1rem 0.45rem;
+          border-radius: 2px;
+        }
+  
+        .nav-drawer {
+          display: none;
+          background: var(--bg-elevated);
+          border-bottom: 1px solid var(--border-hairline);
+          padding: 0.75rem 1.25rem;
+        }
+        .nav-drawer.open {
+          display: block;
+        }
+        .nav-links {
+          list-style: none;
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 1.5rem;
+          font-family: var(--font-mono);
+          font-size: 0.8rem;
+        }
+        .nav-links a {
+          color: var(--text-secondary);
+        }
+        .nav-links a:hover,
+        .nav-links a.active {
+          color: var(--accent-green);
+          text-decoration: none;
+        }
+  
+        /* ==========================================================================
+         2. CENTERED EDITORIAL HERO (GREEN ATLAS)
+         ========================================================================== */
+        .hero {
+          text-align: center;
+          padding: 3.25rem 0 2.5rem;
+          border-bottom: 1px solid var(--border-hairline);
+        }
+        .hero-prefix {
+          display: block;
+          font-family: var(--font-mono);
+          font-size: 0.78rem;
+          font-weight: 600;
+          letter-spacing: 0.18em;
+          color: var(--accent-green);
+          margin-bottom: 0.35rem;
+        }
+        .hero-title {
+          font-family: var(--font-serif);
+          font-size: clamp(2.6rem, 5vw, 4rem);
+          font-weight: 700;
+          line-height: 1.05;
+          letter-spacing: -0.01em;
+          color: var(--text-primary);
+        }
+        .hero-actions-line {
+          font-family: var(--font-mono);
+          font-size: 0.78rem;
+          letter-spacing: 0.1em;
+          color: var(--accent-amber);
+          margin: 0.85rem 0 0.55rem;
+        }
+        .hero-lead {
+          font-size: 1rem;
+          color: var(--text-secondary);
+          max-width: 62ch;
+          margin: 0 auto;
+        }
+  
+        /* ==========================================================================
+         3. SCOPE CARD + CONSOLIDATED METRICS (GREEN ATLAS)
+         ========================================================================== */
+        .section {
+          padding: 2.25rem 0;
+        }
+        .card {
+          background: var(--bg-surface);
+          border: 1px solid var(--border-hairline);
+          border-radius: var(--radius);
+          padding: 1.5rem;
+        }
+        .eyebrow {
+          font-family: var(--font-mono);
+          font-size: 0.72rem;
+          font-weight: 600;
+          letter-spacing: 0.08em;
+          color: var(--accent-green);
+          text-transform: uppercase;
+        }
+        .card h2 {
+          font-family: var(--font-serif);
+          font-size: 1.55rem;
+          margin: 0.25rem 0 0.85rem;
+        }
+  
+        .stats-grid {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 1rem;
+          margin-top: 1.15rem;
+        }
+        .stat-card {
+          background: var(--bg-elevated);
+          border: 1px solid var(--border-hairline);
+          border-top: 2px solid var(--accent-green);
+          border-radius: var(--radius);
+          padding: 1rem;
+          display: flex;
+          flex-direction: column;
+          gap: 0.25rem;
+        }
+        .stat-card.amber {
+          border-top-color: var(--accent-amber);
+        }
+        .stat-label {
+          font-family: var(--font-mono);
+          font-size: 0.7rem;
+          color: var(--text-muted);
+          text-transform: uppercase;
+        }
+        .stat-value {
+          font-family: var(--font-mono);
+          font-size: 1.5rem;
+          font-weight: 700;
+          color: var(--text-primary);
+        }
+        .stat-meta {
+          font-size: 0.76rem;
+          color: var(--text-secondary);
+        }
+  
+        /* ==========================================================================
+         4. LIVE WORKBENCH: SEQUENCE TRACK + EMBEDDED SHELL (AEGIS)
+         ========================================================================== */
+        .workbench-grid {
+          display: grid;
+          grid-template-columns: 1.15fr 0.85fr;
+          gap: 1.25rem;
+          align-items: stretch;
+        }
+        .toolbar {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: space-between;
+          align-items: center;
+          gap: 0.75rem;
+          padding: 0.75rem 1rem;
+          background: var(--bg-elevated);
+          border-bottom: 1px solid var(--border-hairline);
+        }
+        .segmented {
+          display: inline-flex;
+          background: var(--bg-inset);
+          border: 1px solid var(--border-hairline);
+          border-radius: var(--radius);
+          padding: 2px;
+        }
+        .seg-btn {
+          font-family: var(--font-mono);
+          font-size: 0.72rem;
+          font-weight: 600;
+          padding: 0.35rem 0.65rem;
+          border: none;
+          border-radius: 2px;
+          background: transparent;
+          color: var(--text-secondary);
+          cursor: pointer;
+        }
+        .seg-btn.active {
+          background: var(--accent-green-muted);
+          color: var(--accent-green);
+          outline: 1px solid var(--accent-green);
+        }
+  
+        .btn {
+          font-family: var(--font-mono);
+          font-size: 0.75rem;
+          font-weight: 600;
+          padding: 0.45rem 0.85rem;
+          border-radius: var(--radius);
+          border: 1px solid var(--accent-green);
+          background: var(--accent-green-muted);
+          color: var(--accent-green);
+          cursor: pointer;
+        }
+        .btn:hover {
+          background: var(--accent-green);
+          color: #fff;
+        }
+  
+        .pane {
+          background: var(--bg-surface);
+          border: 1px solid var(--border-hairline);
+          border-radius: var(--radius);
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+        }
+        .canvas-wrap {
+          background: var(--bg-inset);
+          height: 210px;
+          border-bottom: 1px solid var(--border-hairline);
+        }
+        canvas#trackCanvas {
+          display: block;
+          width: 100%;
+          height: 100%;
+        }
+        .caption-bar {
+          display: flex;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 0.5rem;
+          padding: 0.55rem 1rem;
+          background: var(--bg-inset);
+          font-family: var(--font-mono);
+          font-size: 0.72rem;
+          color: var(--text-secondary);
+        }
+  
+        .shell-log {
+          flex: 1;
+          background: var(--bg-inset);
+          padding: 0.9rem 1rem;
+          font-family: var(--font-mono);
+          font-size: 0.78rem;
+          line-height: 1.55;
+          color: var(--text-primary);
+          min-height: 210px;
+          max-height: 260px;
+          overflow-y: auto;
+          white-space: pre-wrap;
+        }
+        .shell-input-row {
+          display: flex;
+          gap: 0.5rem;
+          padding: 0.75rem 1rem;
+          background: var(--bg-elevated);
+          border-top: 1px solid var(--border-hairline);
+        }
+        .shell-input-row input {
+          flex: 1;
+          background: var(--bg-inset);
+          border: 1px solid var(--border-active);
+          border-radius: var(--radius);
+          color: var(--text-primary);
+          padding: 0.45rem 0.7rem;
+          font-family: var(--font-mono);
+          font-size: 0.8rem;
+        }
+        .shell-input-row input:focus {
+          outline: none;
+          border-color: var(--accent-green);
+        }
+  
+        /* FOOTER */
+        footer {
+          margin-top: 2rem;
+          padding: 2rem 0;
+          border-top: 1px solid var(--border-hairline);
+          background: var(--bg-surface);
+          font-size: 0.82rem;
+          color: var(--text-secondary);
+        }
+        .footer-inner {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: space-between;
+          gap: 1.5rem;
+        }
+  
+        @media (max-width: 960px) {
+          .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+          }
+          .workbench-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+        @media (max-width: 560px) {
+          .stats-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+      </style>
+    </head>
+    <body>
+      <!-- 1. RETRACTABLE HEADER -->
+      <header class="top-header">
+        <div class="nav-container">
+          <button
+            type="button"
+            id="btnMenu"
+            class="icon-btn"
+            aria-label="Toggle Menu"
+            aria-expanded="false"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+  
+          <a href="#top" class="nav-brand">
+            <span>LOCUSLOOM</span>
+            <span class="nav-brand-ver">v0.4.0-alpha</span>
+          </a>
+  
+          <button
+            type="button"
+            id="btnTheme"
+            class="icon-btn"
+            aria-label="Toggle Light/Dark Mode"
+            title="Toggle Theme"
+          >
+            <svg
+              id="iconTheme"
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+        </div>
+  
+        <nav id="navDrawer" class="nav-drawer" aria-hidden="true">
+          <ul class="nav-links">
+            <li><a href="#overview" class="active">Overview</a></li>
+            <li><a href="#workbench">Sequence Console</a></li>
+            <li>
+              <a
+                href="https://github.com/ekanshkaul/LocusLoom"
+                target="_blank"
+                rel="noopener noreferrer"
+                >GitHub Repository</a
+              >
+            </li>
+          </ul>
+        </nav>
+      </header>
+  
+      <main id="top" class="container">
+        <!-- 2. CENTERED EDITORIAL HERO -->
+        <section id="overview" class="hero">
+          <span class="hero-prefix">BIOINFORMATICS TOOLKIT</span>
+          <h1 class="hero-title">LocusLoom</h1>
+          <p class="hero-actions-line">
+            Analyze &bull; Discover &bull; Score &bull; Automate
+          </p>
+          <p class="hero-lead">
+            Modular Python sequence analysis, IUPAC degenerate motif scanning, and
+            log-odds Position Weight Matrix (PWM) scoring — unified inside an
+            offline desktop console and embedded REPL shell.
+          </p>
+        </section>
+  
+        <!-- 3. CONSOLIDATED TELEMETRY DECK -->
+        <section class="section">
+          <div class="card">
+            <span class="eyebrow">Toolkit Telemetry at a Glance</span>
+            <h2>Consolidated Platform Metrics</h2>
+            <div class="stats-grid">
+              <div class="stat-card">
+                <span class="stat-label">Automated Tests</span>
+                <span class="stat-value">17 / 17</span>
+                <span class="stat-meta">Passing pytest suite</span>
+              </div>
+              <div class="stat-card amber">
+                <span class="stat-label">CLI Commands</span>
+                <span class="stat-value">8 Tools</span>
+                <span class="stat-meta">gc, tr, rc, tl, mt, pwm, orf, fa</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Input Formats</span>
+                <span class="stat-value">FASTA</span>
+                <span class="stat-meta">Multi-record .fa / raw DNA</span>
+              </div>
+              <div class="stat-card amber">
+                <span class="stat-label">Runtime Mode</span>
+                <span class="stat-value">Offline</span>
+                <span class="stat-meta">Zero cloud dependencies</span>
+              </div>
+            </div>
+          </div>
+        </section>
+  
+        <!-- 4. INTERACTIVE WORKBENCH (TRACK + EMBEDDED SHELL) -->
+        <section id="workbench" class="section">
+          <div class="workbench-grid">
+            <!-- Left: Sequence Track Canvas -->
+            <div class="pane">
+              <div class="toolbar">
+                <div class="segmented" role="group" aria-label="Scan Mode">
+                  <button id="btnModePwm" class="seg-btn active" type="button">
+                    PWM (ATG)
+                  </button>
+                  <button id="btnModeIupac" class="seg-btn" type="button">
+                    IUPAC (TATAWAW)
+                  </button>
+                </div>
+  
+                <div
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 0.6rem;
+                    font-family: var(--font-mono);
+                    font-size: 0.72rem;
+                  "
+                >
+                  <label for="sliderThresh" style="color: var(--text-secondary)"
+                    >THRESH</label
+                  >
+                  <input
+                    id="sliderThresh"
+                    type="range"
+                    min="-2.0"
+                    max="3.3"
+                    step="0.1"
+                    value="2.0"
+                    style="width: 82px; accent-color: var(--accent-green)"
+                  />
+                  <strong id="labelThresh" style="color: var(--accent-green)"
+                    >2.0</strong
+                  >
+                </div>
+              </div>
+  
+              <div class="canvas-wrap">
+                <canvas id="trackCanvas"></canvas>
+              </div>
+  
+              <div class="caption-bar">
+                <span id="trackStatus"
+                  >PWM log-odds hits highlighted on sample promoter
+                  sequence.</span
+                >
+                <span id="trackMeta">LEN: 28 bp | HITS: 0</span>
+              </div>
+            </div>
+  
+            <!-- Right: Embedded locusloom> Shell -->
+            <div class="pane">
+              <div class="toolbar">
+                <span
+                  style="
+                    font-family: var(--font-mono);
+                    font-size: 0.75rem;
+                    font-weight: 700;
+                  "
+                  >EMBEDDED SHELL (locusloom&gt;)</span
+                >
+                <span
+                  style="
+                    font-family: var(--font-mono);
+                    font-size: 0.7rem;
+                    color: var(--accent-amber);
+                  "
+                  >TRY: gc ATGC | rc ATGC | help</span
+                >
+              </div>
+  
+              <div id="shellLog" class="shell-log">
+                LocusLoom v0.4.0-alpha interactive shell ready. Try: gc ATGC | tr
+                ATGC | rc ATGC mt GGTATAAAACCCTATATAAGG TATAWAW | clear
+              </div>
+  
+              <div class="shell-input-row">
+                <input
+                  id="shellCmd"
+                  type="text"
+                  placeholder="Type command and press Enter..."
+                />
+                <button id="btnRunShell" class="btn" type="button">RUN</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+  
+      <footer>
+        <div class="container footer-inner">
+          <div>
+            <strong style="color: var(--text-primary)">LocusLoom</strong> &mdash;
+            Engineered independently by <strong>Ekansh Kaul</strong>. Licensed
+            under GNU GPL-3.0.
+          </div>
+          <div>
+            <a
+              href="https://github.com/ekanshkaul/LocusLoom"
+              target="_blank"
+              rel="noopener noreferrer"
+              >github.com/ekanshkaul/LocusLoom</a
+            >
+          </div>
+        </div>
+      </footer>
+  
+      <script>
+        (function () {
+          "use strict";
+  
+          /* 1. Retractable Menu & Theme Toggle */
+          const btnMenu = document.getElementById("btnMenu");
+          const navDrawer = document.getElementById("navDrawer");
+          btnMenu.addEventListener("click", () => {
+            const open = navDrawer.classList.toggle("open");
+            btnMenu.setAttribute("aria-expanded", String(open));
+            navDrawer.setAttribute("aria-hidden", String(!open));
+          });
+  
+          const btnTheme = document.getElementById("btnTheme");
+          btnTheme.addEventListener("click", () => {
+            const current =
+              document.documentElement.getAttribute("data-theme") || "dark";
+            const next = current === "dark" ? "light" : "dark";
+            document.documentElement.setAttribute("data-theme", next);
+            localStorage.setItem("locusloom_theme", next);
+            drawTrack();
+          });
+  
+          /* 2. Sequence Track Visualizer */
+          const trackCanvas = document.getElementById("trackCanvas");
+          const ctx = trackCanvas.getContext("2d");
+          const btnModePwm = document.getElementById("btnModePwm");
+          const btnModeIupac = document.getElementById("btnModeIupac");
+          const sliderThresh = document.getElementById("sliderThresh");
+          const labelThresh = document.getElementById("labelThresh");
+          const trackStatus = document.getElementById("trackStatus");
+          const trackMeta = document.getElementById("trackMeta");
+  
+          const SAMPLE_SEQ = "CCATGGTATAAAACCCTATATAAGGATG";
+          const PWM_MODEL = [
+            { A: 1.0, C: -1.0, G: -1.0, T: 0.0 },
+            { A: -1.0, C: 0.0, G: -1.0, T: 1.0 },
+            { A: -1.0, C: -1.0, G: 1.3219, T: -1.0 },
+          ];
+          const state = { mode: "pwm", threshold: 2.0 };
+  
+          function computePwmHits(seq, thresh) {
+            const hits = [];
+            for (let i = 0; i <= seq.length - 3; i++) {
+              const w = seq.slice(i, i + 3);
+              const score =
+                PWM_MODEL[0][w[0]] + PWM_MODEL[1][w[1]] + PWM_MODEL[2][w[2]];
+              if (score >= thresh)
+                hits.push({
+                  pos: i,
+                  len: 3,
+                  label: `${w} (${score.toFixed(2)})`,
+                });
+            }
+            return hits;
+          }
+  
+          function computeIupacHits(seq) {
+            const hits = [];
+            const re = /(?=(TATA[AT]A[AT]))/g;
+            let m;
+            while ((m = re.exec(seq)) !== null) {
+              hits.push({ pos: m.index, len: 7, label: m[1] });
+              re.lastIndex = m.index + 1;
+            }
+            return hits;
+          }
+  
+          function drawTrack() {
+            const isLight =
+              document.documentElement.getAttribute("data-theme") === "light";
+            const parent = trackCanvas.parentElement;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            trackCanvas.width = Math.max(1, Math.floor(parent.clientWidth * dpr));
+            trackCanvas.height = Math.max(
+              1,
+              Math.floor(parent.clientHeight * dpr),
+            );
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  
+            const w = parent.clientWidth;
+            const h = parent.clientHeight;
+            ctx.fillStyle = isLight ? "#e4ebe6" : "#090d0b";
+            ctx.fillRect(0, 0, w, h);
+  
+            const hits =
+              state.mode === "pwm"
+                ? computePwmHits(SAMPLE_SEQ, state.threshold)
+                : computeIupacHits(SAMPLE_SEQ);
+  
+            const padX = 20;
+            const step = (w - padX * 2) / SAMPLE_SEQ.length;
+            const baseY = h * 0.56;
+  
+            ctx.strokeStyle = isLight ? "#9bb0a3" : "#27362f";
+            ctx.beginPath();
+            ctx.moveTo(padX, baseY - 22);
+            ctx.lineTo(w - padX, baseY - 22);
+            ctx.stroke();
+  
+            hits.forEach((hit) => {
+              const hx = padX + hit.pos * step;
+              const hw = hit.len * step;
+              const accent =
+                state.mode === "pwm"
+                  ? isLight
+                    ? "#1e6b3a"
+                    : "#3fb97a"
+                  : isLight
+                    ? "#b4690e"
+                    : "#e09f3e";
+              ctx.fillStyle =
+                state.mode === "pwm"
+                  ? isLight
+                    ? "rgba(30,107,58,0.14)"
+                    : "rgba(63,185,122,0.18)"
+                  : isLight
+                    ? "rgba(180,105,14,0.14)"
+                    : "rgba(224,159,62,0.18)";
+              ctx.fillRect(hx, baseY - 18, hw, 32);
+              ctx.strokeStyle = accent;
+              ctx.lineWidth = 1.5;
+              ctx.strokeRect(hx, baseY - 18, hw, 32);
+  
+              ctx.fillStyle = accent;
+              ctx.font = "600 10px 'JetBrains Mono', monospace";
+              ctx.fillText(`@${hit.pos + 1} ${hit.label}`, hx, baseY - 28);
+            });
+  
+            const baseColors = isLight
+              ? { A: "#1e6b3a", T: "#9e5c0a", G: "#2c5e54", C: "#a62b2b" }
+              : { A: "#3fb97a", T: "#e09f3e", G: "#7fa693", C: "#d64545" };
+  
+            ctx.textAlign = "center";
+            for (let i = 0; i < SAMPLE_SEQ.length; i++) {
+              const ch = SAMPLE_SEQ[i];
+              const x = padX + i * step + step * 0.5;
+              ctx.font = "700 13px 'JetBrains Mono', monospace";
+              ctx.fillStyle = baseColors[ch] || (isLight ? "#14221a" : "#e6ebe8");
+              ctx.fillText(ch, x, baseY + 3);
+              if ((i + 1) % 5 === 0 || i === 0) {
+                ctx.font = "500 9px 'JetBrains Mono', monospace";
+                ctx.fillStyle = isLight ? "#556b5e" : "#617369";
+                ctx.fillText(String(i + 1), x, baseY + 32);
+              }
+            }
+            ctx.textAlign = "left";
+  
+            trackMeta.textContent = `LEN: ${SAMPLE_SEQ.length} bp | HITS: ${hits.length}`;
+            trackStatus.textContent =
+              state.mode === "pwm"
+                ? `PWM scan (threshold ${state.threshold.toFixed(1)}) active.`
+                : "IUPAC degenerate scan (TATAWAW) active.";
+          }
+  
+          /* 3. Embedded REPL Shell */
+          const shellLog = document.getElementById("shellLog");
+          const shellCmd = document.getElementById("shellCmd");
+          const btnRunShell = document.getElementById("btnRunShell");
+  
+          const calcGC = (s) => {
+            const clean = s.toUpperCase().replace(/[^ACGTU]/g, "");
+            return clean
+              ? ((clean.match(/[GC]/g) || []).length / clean.length) * 100
+              : 0;
+          };
+          const revComp = (s) => {
+            const m = { A: "T", T: "A", C: "G", G: "C" };
+            return s
+              .toUpperCase()
+              .split("")
+              .reverse()
+              .map((b) => m[b] || b)
+              .join("");
+          };
+  
+          function runShell() {
+            const raw = shellCmd.value.trim();
+            if (!raw) return;
+            const [cmdRaw, arg1 = "", arg2 = ""] = raw.split(/\s+/);
+            const cmd = cmdRaw.toLowerCase();
+            let out = `Unknown command '${cmd}'. Type 'help' for commands.`;
+  
+            if (cmd === "gc")
+              out = arg1
+                ? `GC Content: ${calcGC(arg1).toFixed(2)}%`
+                : "Usage: gc <sequence>";
+            else if (cmd === "tr" || cmd === "transcribe")
+              out = arg1
+                ? arg1.toUpperCase().replace(/T/g, "U")
+                : "Usage: tr <seq>";
+            else if (cmd === "rc" || cmd === "revcomp")
+              out = arg1 ? revComp(arg1) : "Usage: rc <seq>";
+            else if (cmd === "mt" || cmd === "motif") {
+              if (arg1 && arg2) {
+                const pat = arg2
+                  .toUpperCase()
+                  .replace(/W/g, "[AT]")
+                  .replace(/R/g, "[AG]")
+                  .replace(/Y/g, "[CT]")
+                  .replace(/N/g, "[ACGT]");
+                const re = new RegExp(`(?=(${pat}))`, "g");
+                const seq = arg1.toUpperCase();
+                const hits = [];
+                let m;
+                while ((m = re.exec(seq)) !== null) {
+                  hits.push(`(${m.index + 1}, '${m[1]}')`);
+                  re.lastIndex = m.index + 1;
+                }
+                out = `Hits: [${hits.join(", ")}]`;
+              } else {
+                out = "Usage: mt <sequence> <motif>";
+              }
+            } else if (cmd === "help") {
+              out =
+                "Commands: gc <seq>, tr <seq>, rc <seq>, mt <seq> <motif>, clear";
+            } else if (cmd === "clear") {
+              shellLog.textContent = "";
+              shellCmd.value = "";
+              return;
+            }
+  
+            shellLog.textContent += `\n\nlocusloom> ${raw}\n${out}`;
+            shellLog.scrollTop = shellLog.scrollHeight;
+            shellCmd.value = "";
+          }
+  
+          btnModePwm.addEventListener("click", () => {
+            state.mode = "pwm";
+            btnModePwm.classList.add("active");
+            btnModeIupac.classList.remove("active");
+            sliderThresh.disabled = false;
+            drawTrack();
+          });
+          btnModeIupac.addEventListener("click", () => {
+            state.mode = "iupac";
+            btnModeIupac.classList.add("active");
+            btnModePwm.classList.remove("active");
+            sliderThresh.disabled = true;
+            drawTrack();
+          });
+          sliderThresh.addEventListener("input", (e) => {
+            state.threshold = parseFloat(e.target.value);
+            labelThresh.textContent = state.threshold.toFixed(1);
+            drawTrack();
+          });
+          btnRunShell.addEventListener("click", runShell);
+          shellCmd.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") runShell();
+          });
+          window.addEventListener("resize", drawTrack);
+  
+          drawTrack();
+        })();
+      </script>
+    </body>
+  </html>
